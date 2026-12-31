@@ -533,6 +533,11 @@ const DODGE_LINES = [
 
   window.addEventListener('resize', () => renderer.resize());
 
+  // Re-bake daisy petals once Google Fonts (Playfair Display & Cinzel) finish loading!
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => renderer.rebakeDaisies());
+  }
+
   // Start on Chapter 1
   goToChapter(0, false);
 
