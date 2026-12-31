@@ -1668,7 +1668,7 @@ class StoryRenderer {
     const fSize = isMobile ? 11 : 12.5;
     const beat = Math.floor(t / 3.4) % 3;
     if (beat === 0) {
-      drawSpeechBubble(ctx, girlX, bubbleY, 'Artık yaş yalanı yok, söz kanka 😂', w, {
+      drawSpeechBubble(ctx, girlX, bubbleY, 'Artık yaş yalanı yok, söz 😂', w, {
         bg: 'rgba(18, 28, 52, 0.88)',
         border: 'rgba(255, 224, 112, 0.9)',
         fontSize: fSize,
@@ -1884,7 +1884,7 @@ class StoryRenderer {
     if (Math.floor(t / 3.4) % 2 === 0) {
       drawSpeechBubble(ctx, w * 0.5 - gap, bubbleY, 'Aferin akıllı kız, yalan yok artık 😂🌼', w, { fontSize: fSize });
     } else {
-      drawSpeechBubble(ctx, w * 0.5 + gap, bubbleY, 'Tamam söz kanka, hep samimi devam 😇✨', w, {
+      drawSpeechBubble(ctx, w * 0.5 + gap, bubbleY, 'Tamam söz, bir daha yalan yok 😇✨', w, {
         border: 'rgba(126, 240, 192, 0.9)',
         fontSize: fSize,
       });
