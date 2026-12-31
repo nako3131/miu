@@ -77,10 +77,10 @@ function createDaisyData() {
     { x:    0, y: -64,  s: 1.48, rot:  0.0,  petals: 20, ring: 0, hero: true },
   ];
 
-  // Swirling golden pollen & snow-white stardust sparkles for grand entrance
+  // Swirling golden pollen & snow-white stardust sparkles (lightweight 64 particles for 60fps!)
   const sparkles = [];
   const cols = ['#fffef5', '#ffe470', '#ffcf4d', '#a8f5d0', '#ffffff'];
-  for (let i = 0; i < 180; i++) {
+  for (let i = 0; i < 64; i++) {
     sparkles.push({
       ang: hash(i * 19.3) * Math.PI * 2,
       rad: 40 + hash(i * 47.1) * 210,
@@ -186,16 +186,18 @@ function drawSculptedDaisy(octx, x, y, s, rot, petalCount, isHero) {
     octx.lineTo(0, -42);
     octx.stroke();
 
-    // Stylish "MİU" calligraphy gracefully printed along the petals!
+    // Stylish "MİU" luxury serif calligraphy gracefully printed along the petals!
     if ((isHero && i % 2 === 0) || (!isHero && i % 4 === 0)) {
       octx.save();
-      octx.translate(0, -31);
-      octx.fillStyle = isHero ? 'rgba(180, 126, 22, 0.85)' : 'rgba(170, 125, 30, 0.72)';
+      octx.translate(0, -31.5);
       octx.font = isHero
-        ? '700 4.6px "Cormorant Garamond", Georgia, serif'
-        : '700 4.0px "Cormorant Garamond", Georgia, serif';
+        ? 'italic 700 5.5px "Playfair Display", Georgia, serif'
+        : 'italic 700 4.6px "Playfair Display", Georgia, serif';
       octx.textAlign = 'center';
       octx.textBaseline = 'middle';
+      octx.fillStyle = 'rgba(255, 250, 224, 0.9)';
+      octx.fillText('MİU', 0.25, 0.3);
+      octx.fillStyle = isHero ? '#9e6208' : '#a86f14';
       octx.fillText('MİU', 0, 0);
       octx.restore();
     }
@@ -228,10 +230,10 @@ function drawSculptedDaisy(octx, x, y, s, rot, petalCount, isHero) {
     octx.fill();
   }
 
-  // For surrounding daisies, put crisp "MİU" right on the golden heart too
+  // For surrounding daisies, put crisp "MİU" in Cinzel display font right on the golden heart
   if (!isHero) {
     octx.fillStyle = '#5c3102';
-    octx.font = '700 6.5px "JetBrains Mono", monospace';
+    octx.font = '700 6.8px "Cinzel", "Playfair Display", Georgia, serif';
     octx.textAlign = 'center';
     octx.textBaseline = 'middle';
     octx.fillText('MİU', 0, 0.5);
@@ -241,16 +243,16 @@ function drawSculptedDaisy(octx, x, y, s, rot, petalCount, isHero) {
 }
 
 function bakeDaisySprites(data) {
-  const S = 4; // 4x crisp Hi-DPI offscreen canvases
-  const W = 420;
-  const H = 440;
-  const OX = 210;
-  const OY = 250;
+  const S = 2.2; // Lean crisp resolution for outer bouquet layers (3.3x faster GPU upload!)
+  const W = 400;
+  const H = 420;
+  const OX = 200;
+  const OY = 240;
 
   function makeLayer() {
     const c = document.createElement('canvas');
-    c.width = W * S;
-    c.height = H * S;
+    c.width = Math.round(W * S);
+    c.height = Math.round(H * S);
     const octx = c.getContext('2d');
     octx.setTransform(S, 0, 0, S, OX * S, OY * S);
     return { canvas: c, ctx: octx };
@@ -346,30 +348,44 @@ function bakeDaisySprites(data) {
   // Ribbon center knot with "MİU" tag
   fctx.fillStyle = '#fff3b8';
   fctx.beginPath();
-  fctx.arc(0, 76, 8.5, 0, Math.PI * 2);
+  fctx.arc(0, 76, 8.8, 0, Math.PI * 2);
   fctx.fill();
-  fctx.fillStyle = '#734406';
-  fctx.font = '700 5.5px "JetBrains Mono", monospace';
+  fctx.fillStyle = '#6b3d04';
+  fctx.font = '700 5.8px "Cinzel", "Playfair Display", Georgia, serif';
   fctx.textAlign = 'center';
   fctx.textBaseline = 'middle';
-  fctx.fillText('MİU', 0, 76.5);
+  fctx.fillText('MİU', 0, 76.6);
 
-  // Ring 2 (back daisies), Ring 1 (mid daisies), Ring 0 (HERO centerpiece daisy)
+  // Ring 2 & Ring 1 (outer daisies)
   const ring2 = makeLayer();
   const ring1 = makeLayer();
-  const ring0 = makeLayer();
+
+  // Tightly cropped high-detail canvas JUST for the Hero Center Daisy (10x less overdraw on zoom!)
+  const HS = 3.0;
+  const HW = 190;
+  const HH = 190;
+  const heroCanvas = document.createElement('canvas');
+  heroCanvas.width = HW * HS;
+  heroCanvas.height = HH * HS;
+  const hctx = heroCanvas.getContext('2d');
+  hctx.setTransform(HS, 0, 0, HS, (HW / 2) * HS, (HH / 2) * HS);
 
   for (const d of data.daisies) {
-    const target = d.ring === 2 ? ring2.ctx : d.ring === 1 ? ring1.ctx : ring0.ctx;
-    drawSculptedDaisy(target, d.x, d.y, d.s, d.rot, d.petals, !!d.hero);
+    if (d.hero) {
+      drawSculptedDaisy(hctx, 0, 0, d.s, d.rot, d.petals, true);
+    } else {
+      const target = d.ring === 2 ? ring2.ctx : ring1.ctx;
+      drawSculptedDaisy(target, d.x, d.y, d.s, d.rot, d.petals, false);
+    }
   }
 
   return {
     W, H, OX, OY,
+    HW, HH,
     foliage: foliage.canvas,
     ring2: ring2.canvas,
     ring1: ring1.canvas,
-    ring0: ring0.canvas,
+    ring0: heroCanvas,
   };
 }
 
@@ -817,7 +833,7 @@ function drawSpeechBubble(ctx, anchorX, anchorY, text, w, opts = {}) {
 
   ctx.save();
   ctx.globalAlpha *= alpha;
-  ctx.font = `600 ${fontSize}px "JetBrains Mono", monospace`;
+  ctx.font = `600 ${fontSize}px "Plus Jakarta Sans", system-ui, sans-serif`;
 
   const maxW = Math.min(w - 28, 250);
   const words = text.split(' ');
@@ -870,10 +886,10 @@ function drawSpeechBubble(ctx, anchorX, anchorY, text, w, opts = {}) {
   let ty = by + 10 + lineH * 0.5;
   if (tag) {
     ctx.fillStyle = '#ffe066';
-    ctx.font = `600 9.5px "JetBrains Mono", monospace`;
+    ctx.font = `600 9.5px "Plus Jakarta Sans", system-ui, sans-serif`;
     ctx.fillText(tag, bx + bw / 2, by + 12);
     ty += 14;
-    ctx.font = `600 ${fontSize}px "JetBrains Mono", monospace`;
+    ctx.font = `600 ${fontSize}px "Plus Jakarta Sans", system-ui, sans-serif`;
   }
   ctx.fillStyle = color;
   for (const line of lines) {
@@ -942,10 +958,11 @@ class StoryRenderer {
     this.ctx = canvas.getContext('2d');
     this.w = window.innerWidth;
     this.h = window.innerHeight;
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     this.particles = [];
     this.daisyData = createDaisyData();
     this.daisySprites = bakeDaisySprites(this.daisyData);
+    this.daisyBgGrad = null;
     this.stars = Array.from({ length: 75 }, (_, i) => ({
       x: hash(i * 19.1),
       y: hash(i * 37.7),
@@ -971,13 +988,27 @@ class StoryRenderer {
     this.resize();
   }
 
+  rebakeDaisies() {
+    this.daisySprites = bakeDaisySprites(this.daisyData);
+  }
+
   resize() {
     this.w = window.innerWidth;
     this.h = window.innerHeight;
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     this.canvas.width = Math.round(this.w * this.dpr);
     this.canvas.height = Math.round(this.h * this.dpr);
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+    // Cache Daisy studio background gradient once per resize (zero per-frame alloc!)
+    const bg = this.ctx.createRadialGradient(
+      this.w * 0.5, this.h * 0.45, 20,
+      this.w * 0.5, this.h * 0.48, Math.max(this.w, this.h) * 0.8
+    );
+    bg.addColorStop(0, '#1e342d');
+    bg.addColorStop(0.5, '#101b24');
+    bg.addColorStop(1, '#070a12');
+    this.daisyBgGrad = bg;
   }
 
   spawnDaisyBurst(cx, cy, count = 24) {
@@ -1657,148 +1688,152 @@ class StoryRenderer {
     }
   }
 
-  // ── SCENE 7: Efektli Papatya Açılışı & "MİU" Pixel Zoom Portalı ──────────
+  // ── SCENE 7: Ultra-Smooth 60FPS Efektli Papatya Açılışı & "MİU" Zoom Portalı ──
   drawDaisyScene(ctx, w, h, t, zoom, isMobile) {
-    // Rich deep-emerald & twilight-gold botanical studio background
-    const bg = ctx.createRadialGradient(w * 0.5, h * 0.45, 20, w * 0.5, h * 0.48, Math.max(w, h) * 0.8);
-    bg.addColorStop(0, '#1e332c');
-    bg.addColorStop(0.5, '#101b24');
-    bg.addColorStop(1, '#070a12');
-    ctx.fillStyle = bg;
+    // Cached studio gradient (0 allocations per frame!)
+    ctx.fillStyle = this.daisyBgGrad || '#0e1920';
     ctx.fillRect(0, 0, w, h);
 
-    drawStars(ctx, this.stars, w, h, t, 0.95, '#fff5c4');
+    if (zoom < 0.72) {
+      drawStars(ctx, this.stars, w, h, t, 0.95, '#fff5c4');
+    }
 
     const cx = w * 0.5;
     const cy = isMobile ? h * 0.46 : h * 0.49;
 
-    // Dramatic blooming scale + smooth exponential zoom into the Hero Daisy heart (0, -64)!
     const baseFit = isMobile ? Math.min(w / 370, h / 630) : Math.min(w / 530, h / 640);
     const zoomScale = Math.pow(13.5, zoom);
     const totalScale = baseFit * zoomScale;
+    const camShiftY = lerp(24, 64, smoothstep(0.05, 0.62, zoom));
 
-    // As zoom increases, smoothly center camera on Hero Daisy heart (0, -64)
-    const camShiftY = lerp(24, 64, smoothstep(0.05, 0.65, zoom));
-
-    // Soft golden ambient halo behind bouquet
-    const haloR = (isMobile ? 160 : 210) * Math.min(2.2, 1 + zoom * 1.4);
-    const hg = ctx.createRadialGradient(cx, cy, 10, cx, cy, haloR);
-    hg.addColorStop(0, 'rgba(255, 230, 120, 0.25)');
-    hg.addColorStop(0.6, 'rgba(126, 240, 192, 0.08)');
-    hg.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = hg;
-    ctx.beginPath();
-    ctx.arc(cx, cy, haloR, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 1) Swirling 3D Stardust / Golden Pollen Entrance Animation (0 -> 1.8s)
-    const introP = smoothstep(0, 1.5, t);
-    const spFade = 1 - smoothstep(1.3, 2.5, t) * 0.65;
-    ctx.save();
-    ctx.translate(cx, cy);
-    for (const sp of this.daisyData.sparkles) {
-      const localP = smoothstep(sp.delay, sp.delay + 1.0, t);
-      const orbitA = sp.ang + sp.dir * (1 - localP) * 4.8 + t * 0.35;
-      const sx = lerp(Math.cos(orbitA) * sp.rad, sp.tx, localP) * baseFit;
-      const sy = lerp(sp.y0, sp.ty, localP) * baseFit;
-      const pulse = 0.55 + 0.45 * Math.sin(t * 4.2 + sp.phase);
-      ctx.globalAlpha = spFade * pulse * (1 - smoothstep(0.75, 0.96, zoom));
-      ctx.fillStyle = sp.col;
-      ctx.fillRect(sx - sp.size * 0.5, sy - sp.size * 0.5, sp.size, sp.size);
-    }
-    ctx.restore();
-    ctx.globalAlpha = 1;
-
-    // 2) Pre-baked 4x Hi-DPI Sculpted Daisy Layers blooming in staggered wave!
-    const sp = this.daisySprites;
-    const drawLayer = (img, pScale, swayAngle) => {
-      if (pScale <= 0.01) return;
+    // 1) Swirling 3D Stardust / Golden Pollen Entrance (only drawn while visible, 0 cost after t > 2.5!)
+    if (t < 2.6 && zoom < 0.55) {
+      const spFade = 1 - smoothstep(1.3, 2.55, t);
       ctx.save();
       ctx.translate(cx, cy);
-      ctx.rotate(swayAngle * (1 - zoom * 0.85));
-      ctx.scale(totalScale * pScale, totalScale * pScale);
-      ctx.translate(0, camShiftY);
-      ctx.drawImage(img, -sp.OX, -sp.OY, sp.W, sp.H);
+      for (const sp of this.daisyData.sparkles) {
+        const localP = smoothstep(sp.delay, sp.delay + 1.0, t);
+        const orbitA = sp.ang + sp.dir * (1 - localP) * 4.6 + t * 0.35;
+        const sx = lerp(Math.cos(orbitA) * sp.rad, sp.tx, localP) * baseFit;
+        const sy = lerp(sp.y0, sp.ty, localP) * baseFit;
+        ctx.globalAlpha = spFade * 0.85;
+        ctx.fillStyle = sp.col;
+        ctx.fillRect(sx - sp.size * 0.5, sy - sp.size * 0.5, sp.size, sp.size);
+      }
       ctx.restore();
-    };
+      ctx.globalAlpha = 1;
+    }
 
-    const sway = Math.sin(t * 1.45) * 0.025;
-    const pFoliage = smoothstep(0.35, 1.15, t);
-    const pRing2 = smoothstep(0.65, 1.45, t);
-    const pRing1 = smoothstep(0.95, 1.75, t);
-    const pRing0 = smoothstep(1.15, 2.0, t);
+    // 2) Lightweight pre-baked daisy layers — outer rings fade out cleanly during deep zoom (zero lag!)
+    const sp = this.daisySprites;
+    const sway = Math.sin(t * 1.45) * 0.022 * (1 - zoom * 0.9);
+    const outerFade = 1 - smoothstep(0.28, 0.56, zoom);
 
-    // Subtle elastic pop curve on the hero daisy
-    const heroEase = pRing0 < 1 ? pRing0 * (1 + Math.sin(pRing0 * Math.PI) * 0.14) : 1;
+    if (outerFade > 0.02) {
+      const drawOuter = (img, pScale, ang) => {
+        if (pScale <= 0.01) return;
+        ctx.save();
+        ctx.globalAlpha = outerFade;
+        ctx.translate(cx, cy);
+        ctx.rotate(ang);
+        ctx.scale(totalScale * pScale, totalScale * pScale);
+        ctx.translate(0, camShiftY);
+        ctx.drawImage(img, -sp.OX, -sp.OY, sp.W, sp.H);
+        ctx.restore();
+      };
+      drawOuter(sp.foliage, smoothstep(0.25, 1.05, t), sway);
+      drawOuter(sp.ring2, smoothstep(0.55, 1.35, t), sway * 1.08);
+      drawOuter(sp.ring1, smoothstep(0.85, 1.65, t), sway * 1.15);
+    }
 
-    drawLayer(sp.foliage, pFoliage, sway);
-    drawLayer(sp.ring2, pRing2, sway * 1.1);
-    drawLayer(sp.ring1, pRing1, sway * 1.2);
-    drawLayer(sp.ring0, heroEase, sway * 0.85);
+    // Tightly cropped Hero Center Daisy (fades cleanly into golden heart vector at deepest zoom)
+    const pRing0 = smoothstep(1.05, 1.85, t);
+    const heroEase = pRing0 < 1 ? pRing0 * (1 + Math.sin(pRing0 * Math.PI) * 0.13) : 1;
+    const heroFade = 1 - smoothstep(0.68, 0.92, zoom);
+    if (heroEase > 0.01 && heroFade > 0.02) {
+      ctx.save();
+      ctx.globalAlpha = heroFade;
+      ctx.translate(cx, cy);
+      ctx.rotate(sway * 0.8);
+      ctx.scale(totalScale * heroEase, totalScale * heroEase);
+      ctx.translate(0, camShiftY - 64);
+      ctx.drawImage(sp.ring0, -sp.HW * 0.5, -sp.HH * 0.5, sp.HW, sp.HH);
+      ctx.restore();
+    }
 
-    // 3) Glowing Pixel "MİU" right inside the Hero Daisy golden center (0, -64)!
-    // Gently visible even at 0% zoom, and blazing crisp pixel-art magic as you zoom in!
-    const miuAlpha = smoothstep(1.6, 2.2, t) * (0.45 + 0.55 * smoothstep(0.12, 0.55, zoom));
+    // Deep-zoom warm golden pollen heart backdrop (pure fast fill — butter-smooth at 13x zoom!)
+    if (zoom > 0.42) {
+      const heartA = smoothstep(0.42, 0.72, zoom);
+      ctx.save();
+      ctx.globalAlpha = heartA;
+      ctx.fillStyle = '#d68a10';
+      ctx.fillRect(0, 0, w, h);
+      const rg = ctx.createRadialGradient(cx, cy, 12, cx, cy, Math.max(w, h) * 0.6);
+      rg.addColorStop(0, '#ffe87a');
+      rg.addColorStop(0.55, '#e89d18');
+      rg.addColorStop(1, '#8c4e04');
+      ctx.fillStyle = rg;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
+
+    // 3) Glowing Pixel-Gem "MİU" + Luxurious Playfair/Cinzel Emblem inside the Hero Daisy Heart!
+    const miuAlpha = smoothstep(1.45, 2.05, t) * (0.55 + 0.45 * smoothstep(0.1, 0.52, zoom));
     if (miuAlpha > 0.02) {
       ctx.save();
       ctx.translate(cx, cy);
       ctx.scale(totalScale, totalScale);
       ctx.translate(0, camShiftY);
 
-      // Soft warm glow behind pixel letters
-      if (zoom > 0.22) {
-        const glowA = smoothstep(0.22, 0.58, zoom) * 0.65;
-        const mg = ctx.createRadialGradient(0, -64, 1, 0, -64, 19);
-        mg.addColorStop(0, `rgba(120, 62, 4, ${glowA})`);
-        mg.addColorStop(1, 'rgba(120, 62, 4, 0)');
-        ctx.fillStyle = mg;
-        ctx.beginPath();
-        ctx.arc(0, -64, 19, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
       for (const pxPt of this.daisyData.miuPixels) {
-        const tw = 0.82 + 0.18 * Math.sin(t * 4.5 + pxPt.phase);
+        const tw = 0.86 + 0.14 * Math.sin(t * 4.2 + pxPt.phase);
         ctx.globalAlpha = miuAlpha * tw;
-        // Crisp dark gold pixel shadow + radiant ivory-white pixel core!
-        ctx.fillStyle = '#5c2e00';
-        ctx.fillRect(pxPt.x + 0.2, pxPt.y + 0.22, 1.38, 1.38);
+        // Rich dark-amber pixel shadow + luminous diamond-ivory gem pixel!
+        ctx.fillStyle = '#5c2c00';
+        ctx.fillRect(pxPt.x + 0.22, pxPt.y + 0.24, 1.38, 1.38);
         ctx.fillStyle = '#fffef2';
         ctx.fillRect(pxPt.x, pxPt.y, 1.32, 1.32);
+        ctx.fillStyle = '#ffe58a';
+        ctx.fillRect(pxPt.x + 0.15, pxPt.y + 0.9, 1.0, 0.35);
       }
 
-      // Delicate subtitle underneath pixel "MİU" when zoomed in
-      if (zoom > 0.36) {
-        ctx.globalAlpha = smoothstep(0.36, 0.62, zoom) * (1 - smoothstep(0.84, 0.96, zoom));
-        ctx.fillStyle = '#fff9d6';
-        ctx.font = '700 2.35px "JetBrains Mono", monospace';
+      // Elegant Playfair Display + Cinzel editorial signature underneath pixel "MİU"
+      if (zoom > 0.3) {
+        const subA = smoothstep(0.3, 0.55, zoom) * (1 - smoothstep(0.84, 0.96, zoom));
+        ctx.globalAlpha = subA;
         ctx.textAlign = 'center';
-        ctx.fillText('✦ SAMİMİ DOSTLUK · ZARF AÇILIYOR ✦', 0, -54.2);
+        ctx.textBaseline = 'middle';
+
+        ctx.fillStyle = '#633000';
+        ctx.font = 'italic 700 3.3px "Playfair Display", Georgia, serif';
+        ctx.fillText('✦ MİU ✦', 0.14, -53.6);
+        ctx.fillStyle = '#fffdf0';
+        ctx.fillText('✦ MİU ✦', 0, -53.75);
+
+        ctx.fillStyle = '#fff5cc';
+        ctx.font = '600 1.85px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.fillText('resmî sözleşme zarfı açılıyor…', 0, -50.1);
       }
       ctx.restore();
       ctx.globalAlpha = 1;
     }
 
-    // 4) Portal golden glow right before envelope unlocks (zoom > 0.78)
-    if (zoom > 0.78) {
-      const pA = smoothstep(0.78, 1.0, zoom);
-      const pg = ctx.createRadialGradient(cx, cy, 10, cx, cy, Math.max(w, h) * 0.75);
-      pg.addColorStop(0, `rgba(255, 246, 200, ${pA * 0.92})`);
-      pg.addColorStop(0.55, `rgba(255, 220, 110, ${pA * 0.45})`);
-      pg.addColorStop(1, 'rgba(255, 220, 110, 0)');
-      ctx.fillStyle = pg;
+    // 4) Soft golden portal flash right before envelope unlocks (zoom > 0.8)
+    if (zoom > 0.8) {
+      const pA = smoothstep(0.8, 1.0, zoom);
+      ctx.fillStyle = `rgba(255, 245, 198, ${pA * 0.85})`;
       ctx.fillRect(0, 0, w, h);
     }
 
-    // Floating ambient daisy petals
-    if (introP > 0.8 && zoom < 0.7) {
-      for (let i = 0; i < 14; i++) {
+    // Gentle floating daisy petals (lightweight 10 petals)
+    if (t > 1.2 && zoom < 0.55) {
+      for (let i = 0; i < 10; i++) {
         const fx = ((hash(i * 23.1) + t * 0.025) % 1) * w;
         const fy = ((hash(i * 41.7) + t * (0.04 + hash(i * 7) * 0.04)) % 1) * h;
         ctx.save();
-        ctx.globalAlpha = 0.55 * (1 - zoom);
+        ctx.globalAlpha = 0.5 * (1 - zoom * 1.4);
         ctx.translate(fx, fy);
-        ctx.rotate(t * 1.2 + i);
+        ctx.rotate(t * 1.1 + i);
         ctx.fillStyle = i % 3 === 0 ? '#ffe066' : '#ffffff';
         ctx.beginPath();
         ctx.ellipse(0, 0, 5, 2.2, 0, 0, Math.PI * 2);
@@ -1819,13 +1854,13 @@ class StoryRenderer {
 
     drawStars(ctx, this.stars, w, h, t, 0.48, '#fffde6');
 
-    // Radiant sky badge "MİU 🌼 SÖZLEŞME ONAYLANDI"
+    // Radiant sky badge (zero shadowBlur for 60fps!)
     ctx.save();
-    ctx.fillStyle = '#fff9d6';
-    ctx.font = `700 ${isMobile ? 22 : 30}px "Cormorant Garamond", Georgia, serif`;
+    ctx.font = `700 ${isMobile ? 20 : 28}px "Cinzel", "Playfair Display", Georgia, serif`;
     ctx.textAlign = 'center';
-    ctx.shadowColor = 'rgba(255, 224, 102, 0.7)';
-    ctx.shadowBlur = 18;
+    ctx.fillStyle = 'rgba(15, 26, 52, 0.55)';
+    ctx.fillText('✦ MİU 🌼 SÖZLEŞME ONAYLANDI ✦', w * 0.5 + 1.5, (isMobile ? h * 0.31 : h * 0.33) + 1.5);
+    ctx.fillStyle = '#fff8d1';
     ctx.fillText('✦ MİU 🌼 SÖZLEŞME ONAYLANDI ✦', w * 0.5, isMobile ? h * 0.31 : h * 0.33);
     ctx.restore();
 
@@ -1980,11 +2015,11 @@ class StoryRenderer {
     } else {
       // Phase 4: STAMPED! Both laughing together as angels/buddies with daisies raining down!
       ctx.save();
-      ctx.fillStyle = '#ffe270';
-      ctx.font = `700 ${isMobile ? 21 : 28}px "Cormorant Garamond", Georgia, serif`;
+      ctx.font = `700 ${isMobile ? 20 : 27}px "Cinzel", "Playfair Display", Georgia, serif`;
       ctx.textAlign = 'center';
-      ctx.shadowColor = 'rgba(255, 224, 102, 0.7)';
-      ctx.shadowBlur = 16;
+      ctx.fillStyle = 'rgba(15, 26, 52, 0.55)';
+      ctx.fillText('✓ ZORLA İMZALATILDI · MİU 🌼', w * 0.5 + 1.5, (isMobile ? h * 0.31 : h * 0.33) + 1.5);
+      ctx.fillStyle = '#ffe270';
       ctx.fillText('✓ ZORLA İMZALATILDI · MİU 🌼', w * 0.5, isMobile ? h * 0.31 : h * 0.33);
       ctx.restore();
 
