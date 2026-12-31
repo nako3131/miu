@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MİU ✦ Bir Yalan, İki Melek</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="stage"></canvas>
+
+    <!-- Top HUD -->
+    <header class="hud-top">
+      <div class="hud-left">
+        <span class="pulse-dot"></span>
+        <span class="hud-tag">MİU 🌼</span>
+        <span class="hud-sep">·</span>
+        <span id="phaseLabel" class="hud-phase">I. Tanışma</span>
+      </div>
+      <div class="hud-right">
+        <span id="chapterCount" class="hud-stat">1 / 7</span>
+        <button id="btnAuto" class="icon-btn" title="Otomatik oynat">oto</button>
+        <button id="btnAudio" class="icon-btn" title="Müzik & ses efektleri">♪</button>
+        <button id="btnRestart" class="icon-btn" title="Baştan izle">↺</button>
+      </div>
+    </header>
+
+    <!-- Chapter Progress Dots (7 Chapters) -->
+    <nav id="progressBar" class="progress-bar" aria-label="Bölümler">
+      <button class="prog-dot active" data-scene="0" title="I. Tanışma & Yalan"></button>
+      <button class="prog-dot" data-scene="1" title="II. Sabaha Kadar Muhabbet"></button>
+      <button class="prog-dot" data-scene="2" title="III. Ertesi Gün: İtiraf"></button>
+      <button class="prog-dot" data-scene="3" title="IV. Bıçak & Melek"></button>
+      <button class="prog-dot" data-scene="4" title="V. Meleğin İntikamı"></button>
+      <button class="prog-dot" data-scene="5" title="VI. Bulutlarda İki Melek"></button>
+      <button class="prog-dot" data-scene="6" title="VII. MİU Papatyası & Sözleşme"></button>
+    </nav>
+
+    <!-- Story Caption Overlay -->
+    <section id="storyCaption" class="story-caption">
+      <p id="captionText" class="caption-text"></p>
+      <p id="captionSub" class="caption-sub"></p>
+    </section>
+
+    <!-- Daisy Zoom Dock (Shown only in Chapter 7: Daisy) -->
+    <section id="zoomDock" class="zoom-dock hidden">
+      <button id="zoomCtaBtn" class="zoom-cta-btn">🔍 Papatyayı Yavaşça Yakınlaştır →</button>
+      <div class="pinch-badge">🤏 Ellerinle (iki parmakla) da yakınlaştırabilirsin</div>
+      <div class="zoom-milestones">
+        <span class="zm active" data-z="0">🌼 Papatya</span>
+        <span class="zm" data-z="0.52">✦ MİU Pixelleri</span>
+        <span class="zm" data-z="1.0">📜 Sözleşme</span>
+      </div>
+      <div class="zoom-slider-row">
+        <button id="zoomOutBtn" class="zoom-step-btn" title="Uzaklaştır">−</button>
+        <input id="zoomSlider" type="range" min="0" max="1000" value="0" aria-label="Papatyayı yakınlaştır" />
+        <button id="zoomInBtn" class="zoom-step-btn" title="Yakınlaştır">+</button>
+      </div>
+    </section>
+
+    <!-- Bottom Controls -->
+    <div id="bottomControls" class="bottom-controls">
+      <button id="btnPrev" class="nav-btn nav-secondary hidden">← Geri</button>
+      <button id="btnNext" class="nav-btn nav-primary">Devam Et →</button>
+      <button id="btnReplay" class="nav-btn nav-secondary hidden">↺ Baştan İzle</button>
+    </div>
+
+    <!-- Wax-Sealed Contract Envelope Modal -->
+    <div id="envelopeOverlay" class="envelope-overlay hidden" role="dialog" aria-modal="true">
+      <!-- Closed Envelope -->
+      <div id="envelopeClosed" class="envelope-card">
+        <div class="envelope-flap"></div>
+        <div class="wax-seal" id="openEnvelopeBtn" title="Zarfı aç">
+          <span>MİU</span>
+        </div>
+        <div class="envelope-front-label">
+          <div class="env-title">Resmî Zarf Geldi 🌼</div>
+          <div class="env-sub">Açmak için mühre dokun</div>
+        </div>
+      </div>
+
+      <!-- Opened Contract Letter -->
+      <div id="letterCard" class="letter-card hidden">
+        <div class="letter-stamp-top">📜 RESMÎ SAMİMİYET SÖZLEŞMESİ</div>
+        <h2 class="letter-heading">Bir daha yalan atan oç olsun!</h2>
+        <div class="letter-body">
+          <p><strong>Madde 1:</strong> Bir daha yaş uydurmak, sallamak ve insanı sabaha kadar işletmek kesinlikle yasaktır.</p>
+          <p><strong>Madde 2:</strong> Bozuşmak, bıçak çekmek ve gökten şimşek indirmek yok — hep kafa dengi, samimi muhabbet devam!</p>
+          <p class="letter-sign">— İmza: MİU & Kıvırcık 🌼</p>
+        </div>
+
+        <div id="dodgeMsg" class="dodge-msg hidden"></div>
+
+        <div id="contractActions" class="contract-actions">
+          <button id="acceptBtn" class="contract-btn btn-accept">Tamam, sözleşmeyi kabul ediyorum</button>
+          <button id="rejectBtn" class="contract-btn btn-reject">Sözleşmeyi kabul etmiyorum</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ending Banner (Shown after Accept or Forced 10-Try Accept) -->
+    <div id="endingBanner" class="ending-banner hidden">
+      <div id="endingStamp" class="ending-stamp">✓ SÖZLEŞME İMZALANDI!</div>
+      <div id="endingSubtitle" class="ending-subtitle">Artık yalan yok, samimi muhabbet sonsuza dek devam 🌼</div>
+      <div class="ending-btns">
+        <button id="btnEndingMagic" class="nav-btn nav-daisy">🌼 Papatya Yağdır</button>
+        <button id="btnEndingReplay" class="nav-btn nav-secondary">↺ Baştan İzle</button>
+      </div>
+    </div>
+
+    <!-- Chapter Transition Curtain -->
+    <div id="chapterCurtain" class="chapter-curtain" aria-hidden="true">
+      <div class="curtain-inner">
+        <div id="curtainNum" class="curtain-num">BÖLÜM I</div>
+        <div id="curtainTitle" class="curtain-title">İlk Tanışma</div>
+        <div class="curtain-line"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="scenes.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
